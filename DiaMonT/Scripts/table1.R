@@ -260,7 +260,7 @@ factorVars <- c(
 ))
 
 #Printer en html tabel
-tab1_html <- print(
+tab1 <- print(
   table1_final,
   showAllLevels = TRUE,
   printToggle = FALSE
@@ -271,9 +271,13 @@ htmlTable(
   caption = "Baseline characteristics"
 )
 
-#Saving your  table as a CSV file
-write.csv(tab1_html,
-          file = "./Tables/table1_html.csv")
+#Viser hhv grid og html tabel
+grid.table(tab1)
+htmlTable(tab1)
+
+#Gemmer tabellen som en csv fil
+write.csv(tab1,
+          file = "./Tables/table1.csv")
 
 ###Bruger ikke nedenstående, men ville bare ikke lige slette det endnu###
 
