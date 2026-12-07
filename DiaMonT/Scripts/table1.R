@@ -13,33 +13,33 @@ library(gridExtra)
 #############
 
 #Spørgeskema fra Falster (Efter langtidsblodsukker)
-#spg_afs_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs_f.sas7bdat")
+#spg_afs_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs_f.sas7bdat")
 #View(spg_afs_f)
 
 #Spørgeskema fra Falster (Før langtidsblodsukker)
-spg_ink_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink_f.sas7bdat")
+spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat")
 #View(spg_ink_f)
 
 #Sprøgeskema fra Aalborg
-#spg_afs <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs.sas7bdat")
+#spg_afs <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs.sas7bdat")
 #View(spg_afs)
 
-spg_ink <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink.sas7bdat")
+spg_ink <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink.sas7bdat")
 #View(spg_ink)
 
 
 #Stamdata Aalborg: Alder, gruppe, køn mm
-stamdata <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata.sas7bdat")
+stamdata <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat")
 #View(stamdata)
 
-#stamdata2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata2.sas7bdat")
+#stamdata2 <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata2.sas7bdat")
 #View(stamdata2)
 
 #Stamdata Falster: Alder, gruppe, køn mm
-stamdata_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f.sas7bdat")
+stamdata_f <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat")
 #View(stamdata_f)
 
-#stamdata_f2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f2.sas7bdat")
+#stamdata_f2 <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f2.sas7bdat")
 #View(stamdata_f2)
 
 #Det generede datasæt fra datacleaning
