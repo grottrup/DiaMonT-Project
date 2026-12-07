@@ -12,76 +12,31 @@ library(gridExtra)
 ##Load Data##
 #############
 
-#Spørgeskema fra Falster (Efter langtidsblodsukker)
-#spg_afs_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs_f.sas7bdat")
-#View(spg_afs_f)
-
-#Spørgeskema fra Falster (Før langtidsblodsukker)
-spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat")
-#View(spg_ink_f)
-
-#Sprøgeskema fra Aalborg
-#spg_afs <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs.sas7bdat")
-#View(spg_afs)
-
+spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat") #Spørgeskema fra Falster (Før langtidsblodsukker)
 spg_ink <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink.sas7bdat")
-#View(spg_ink)
-
-
-#Stamdata Aalborg: Alder, gruppe, køn mm
-stamdata <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat")
-#View(stamdata)
-
-#stamdata2 <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata2.sas7bdat")
-#View(stamdata2)
-
-#Stamdata Falster: Alder, gruppe, køn mm
-stamdata_f <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat")
-#View(stamdata_f)
-
-#stamdata_f2 <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f2.sas7bdat")
-#View(stamdata_f2)
-
-#Det generede datasæt fra datacleaning
-HbA1c_final <- readRDS("GeneratedData/HbA1c_final.rds")
+stamdata <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat") #Stamdata Aalborg: Alder, gruppe, køn mm
+stamdata_f <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat") #Stamdata Falster: Alder, gruppe, køn mm
+HbA1c_final <- readRDS("GeneratedData/HbA1c_final.rds") #Det generede datasæt fra datacleaning
 
 #Samler stamdata
 ###Indsætter ift deres patientnummer, om de er i hhv. interventionsgruppen eller kontrolgruppen, samt alder, køn og om de er afsluttet før tid eller nej
 #Tilføj by til stamdata fra Aalborg og til Falster:
-Stamdata_aalborg <- stamdata %>%
-  mutate(By = "Aalborg")
-#View(Stamdata_aalborg)
-
-Stamdata_falster <- stamdata_f %>%
-  mutate(By = "Falster")
-#View(Stamdata_falster)
 
 #Samler de to data:
-Stamdata_f_a <- bind_rows(
-  Stamdata_aalborg,
-  Stamdata_falster
+stamdata_f_a <- bind_rows( #afsluttet før tid er i denne her del af sættet
+  stamdata, #aalborg
+  stamdata_f #falster
 )
-#View(Stamdata_f_a)
-
-#Samler spgskema data
-###Indsætter ift deres patientnummer, om de er i hhv. interventionsgruppen eller kontrolgruppen, samt alder, køn og om de er afsluttet før tid eller nej
-#Tilføj by til stamdata fra Aalborg og til Falster:
-
-spg_ink_aalborg <- spg_ink %>%
-  mutate(By = "Aalborg")
-View(spg_ink_aalborg)
-
-spg_ink_falster <- spg_ink_f %>%
-  mutate(By = "Falster")
-View(spg_ink_falster)
 
 #Samler de to data:
 spg_f_a <- bind_rows(
-  spg_ink_aalborg,
-  spg_ink_falster
+  spg_ink,
+  spg_ink_f
 )
 
-#View(spg_f_a)
+View(stamdata_f_a)
+View(spg_f_a)
+
 
 #Filtrerer de værdier fra spørgeskemaerne som vi gerne vil have med i table1
 spg_udvalgt_f_a <- spg_f_a %>%
@@ -189,9 +144,9 @@ spg_wide_f_a_chr <- spg_wide_f_a %>%
 View(spg_wide_f_a_chr)
 
 #Merger spg skemaeer og stamdata til table1 data
-table1_data <- Stamdata_f_a %>%
+table1_data <- stamdata_f_a %>%
   left_join(
-    HbA1c_final %>% select(-By, -AlderInklusionInterval, -Koen, -RandomiseringGruppeKode, -RandomiseringGruppeTekst, -AfslutningMaadeKode, -AfslutningMaadeTekst),
+    HbA1c_final %>% select(-AlderInklusionInterval, -Koen, -RandomiseringGruppeKode, -RandomiseringGruppeTekst, -AfslutningMaadeKode, -AfslutningMaadeTekst),
     by = "id_Patient"
   ) %>%
   left_join(
@@ -300,7 +255,7 @@ factorVars <- c(
 tab1 <- print(
   table1_final,
   showAllLevels = TRUE,
-  printToggle = FALSE
+  printToggle = TRUE
 )
 
 htmlTable(
@@ -315,52 +270,3 @@ htmlTable(tab1)
 #Gemmer tabellen som en csv fil
 write.csv(tab1,
           file = "./Tables/table1.csv")
-
-###Bruger ikke nedenstående, men ville bare ikke lige slette det endnu###
-
-#Main function, create a table 1 or summary table
-CreateTableOne(data = Hb1ac_Vaerdier_samlet) #rå data
-
-#                                                 Overall
-#n                                                       652
-#id_Patient (mean (SD))                            323217.52 (145227.46)
-#TidFraInkl (mean (SD))                           3979181.38 (4041220.36)
-#Hb1acResultat (mean (SD))                             60.24 (13.77)
-#By = Aalborg (%)                                        594 ( 91.1)
-#Tidspunkt = Før (%)                                     331 ( 50.8)
-#ResultatEnhed_faelles = mmol/mol (%)                    652 (100.0)
-#AlderInklusionInterval (%)
-#20-29 år                                                  2 (  0.3)
-#30-39 år                                                 18 (  2.8)
-#40-49 år                                                 69 ( 10.6)
-#50-59 år                                                175 ( 26.8)
-#60-69 år                                                237 ( 36.3)
-#70-79 år                                                135 ( 20.7)
-#80-89 år                                                 16 (  2.5)
-#Koen = Mand (%)                                         442 ( 67.8)
-#RandomiseringGruppeKode (mean (SD))                    1.50 (0.50)
-#RandomiseringGruppeTekst = Kontrol (%)                  323 ( 49.5)
-#AfslutningMaadeKode (mean (SD))                        1.02 (0.15)
-#AfslutningMaadeTekst = Fuldført som planlagt (%)        638 ( 97.9)
-
-Table1data <- Hb1ac_Vaerdier_samlet %>%
-  distinct(id_Patient, .keep_all = TRUE)
-
-View(Table1data)
-
-table1 <- CreateTableOne(
-  vars = c(
-    "AlderInklusionInterval",
-    "Koen",
-    "AfslutningMaadeTekst",
-    "By"
-  ),
-  strata = "RandomiseringGruppeTekst",
-  data = Table1data,
-  addOverall = TRUE
-)
-
-print(table1, showAllLevels = TRUE)
-
-unique(Hblac_Værdier_samlet$Spoergsmaal)
-
