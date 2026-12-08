@@ -27,17 +27,41 @@ stamdata_f_a <- bind_rows( #afsluttet før tid er i denne her del af sættet
   stamdata, #aalborg
   stamdata_f #falster
 )
+names(stamdata_f_a)
+
 
 #Samler de to data:
 spg_f_a <- bind_rows(
   spg_ink,
   spg_ink_f
 )
+names(spg_f_a)
 
 View(stamdata_f_a)
 View(spg_f_a)
 
+names(HbA1c_final)
 
+#############
+##Concort flow chart (analyse dropouts and NA data)##
+#############
+# 1) Total number of NAs in the whole dataset
+sum(is.na(HbA1c_final))
+colSums(is.na(HbA1c_final))
+
+
+count(stamdata_f_a) #Assessed for eligibility (n=331)
+# Antal per afslutningsmåde
+# Fordelt på intervention/kontrol
+table(stamdata_f_a$AfslutningMaadeTekst,
+      stamdata_f_a$RandomiseringGruppeTekst,
+      useNA = "ifany")
+
+
+
+#############
+##Table 1
+#############
 #Filtrerer de værdier fra spørgeskemaerne som vi gerne vil have med i table1
 spg_udvalgt_f_a <- spg_f_a %>%
   filter(
@@ -240,8 +264,6 @@ factorVars <- c(
   "Hyperlipidæmi",
   "Hypoglykæmi"
 )
-
-
 
 (table1_final <- CreateTableOne(
   vars = vars,
