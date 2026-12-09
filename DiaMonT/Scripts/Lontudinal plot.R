@@ -4,20 +4,31 @@
 library(emmeans)
 library(ggplot2)
 library(tidyr)
+
 library(dplyr)
 
 
 #############
 ##Load Data##
 #############
+
 HbA1c_final <- readRDS("../GeneratedData/HbA1c_final.rds")
 View(HbA1c_final)
 
-ancova_complete <- readRDS("../GeneratedData/ancova_complete.rds")
-View(ancova_complete)
+##############
+##Data Clean##
+##############
 
+HbA1c_final <- HbA1c_final %>%
+  mutate(
+    RandomiseringGruppeTekst = dplyr::recode(
+      RandomiseringGruppeTekst,
+      "Kontrol" = "Control",
+      "Intervention" = "Intervention"
+    )
+  )
 
-
+View(HbA1c_final)
 
 ######################
 ##Visualisering plot##
@@ -25,7 +36,7 @@ View(ancova_complete)
 #HbA1c: Baseline vs Follow-up
 
 #Omdanner datasættet til langt format
-hb_plot_data <- ancova_complete %>%
+hb_plot_data <- HbA1c_final %>%
   select(
     RandomiseringGruppeTekst,
     HbA1cBaseline,
@@ -33,16 +44,18 @@ hb_plot_data <- ancova_complete %>%
   ) %>%
   pivot_longer(
     cols = c(HbA1cBaseline, HbA1cFollowUp),
-    names_to = "Tidspunkt",
+    names_to = "Time",
     values_to = "HbA1c"
   ) %>%
   mutate(
     Tidspunkt = factor(
-      Tidspunkt,
+      Time,
       levels = c("HbA1cBaseline", "HbA1cFollowUp"),
       labels = c("Baseline", "Follow-up")
     )
   )
+
+
 
 #Beregner gennemsnittet for hver gruppe ved hvert tidspunkt
 hb_plot_mean <- hb_plot_data %>%
