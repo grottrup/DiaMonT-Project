@@ -92,12 +92,24 @@ if (interaktion) {
 ##Modelkontrol##
 ################
 # Residualerne skal være ca. normalfordelte med konstant varians
-par(mfrow = c(2, 2))
-plot(final_model)
+residualer <- resid(final_model)
+
+par(mfrow = c(1, 2))
+hist(residualer, breaks = 20,
+     main = "Histogram af residualer", xlab = "Residual", ylab = "Antal")
+qqnorm(residualer, main = "Normal Q-Q plot")
+qqline(residualer, col = "red")
 par(mfrow = c(1, 1))
 
-hist(resid(final_model), breaks = 20,
-     main = paste("Histogram af residualer –", model_navn), xlab = "Residual")
+# Gem begge plots i én fil
+pdf("GeneratedData/residualer.pdf", width = 8, height = 4)
+par(mfrow = c(1, 2))
+hist(residualer, breaks = 20,
+     main = "Histogram af residualer", xlab = "Residual", ylab = "Antal")
+qqnorm(residualer, main = "Normal Q-Q plot")
+qqline(residualer, col = "red")
+par(mfrow = c(1, 1))
+dev.off()
 
 
 #################
