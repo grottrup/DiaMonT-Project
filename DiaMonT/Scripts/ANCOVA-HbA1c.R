@@ -41,50 +41,39 @@ model1 <- lm(HbA1cFollowUp ~ HbA1cBaseline + RandomiseringGruppeTekst + Koen,
 summary(model1)
 confint(model1)
 
-# Justeret forskel: Intervention - Kontrol (negativ = lavere HbA1c ved intervention)
+# F-test for hver variabel (rækken RandomiseringGruppeTekst = test af gruppeeffekten)
+drop1(model1, test = "F")
+
+# Justerede gennemsnit pr. gruppe
 emm1 <- emmeans(model1, ~ RandomiseringGruppeTekst)
 emm1
+
+# Justeret forskel: Intervention - Kontrol (negativ = lavere HbA1c ved intervention)
 summary(contrast(emm1, method = "revpairwise"), infer = TRUE)
 
-# Modelkontrol: residualerne skal være ca. normalfordelte med konstant varians
+
+##################
+##Modelkontrol##
+##################
+# Residualerne skal være ca. normalfordelte med konstant varians
 par(mfrow = c(2, 2))
 plot(model1)
 par(mfrow = c(1, 1))
 
-
-###########
-##Model 2##
-###########
-# Model 1 + interaktion mellem baseline HbA1c og gruppe.
-# OBS: gruppe-koefficienten i summary() er effekten ved baseline = 0 og skal
-# ikke fortolkes. Brug F-testen og emmeans nedenfor.
-model2 <- lm(HbA1cFollowUp ~ HbA1cBaseline * RandomiseringGruppeTekst + Koen,
-             data = ancova_data)
-
-summary(model2)
-
-# Partial F-test: er model 2 bedre end model 1?
-anova(model1, model2)
-
-# Justeret forskel (Intervention - Kontrol) ved baseline 50, 60 og 70 mmol/mol
-emm2 <- emmeans(model2, ~ RandomiseringGruppeTekst | HbA1cBaseline,
-                at = list(HbA1cBaseline = c(50, 60, 70)))
-summary(contrast(emm2, method = "revpairwise"), infer = TRUE)
+hist(resid(model1), breaks = 20,
+     main = "Histogram af residualer", xlab = "Residual")
 
 
 ########
 ##Plot##
 ########
-# Punkter = patienter. Fuldt optrukne linjer = model 1. Stiplede = model 2.
+# Punkter = patienter. Linjer = model 1 (parallelle linjer pr. gruppe)
 ancova_data$fit1 <- fitted(model1)
-ancova_data$fit2 <- fitted(model2)
 
 ggplot(ancova_data, aes(HbA1cBaseline, HbA1cFollowUp,
                         colour = RandomiseringGruppeTekst)) +
   geom_point(alpha = 0.4) +
   geom_smooth(aes(y = fit1), method = "lm", se = FALSE, formula = y ~ x) +
-  geom_smooth(aes(y = fit2), method = "lm", se = FALSE, formula = y ~ x,
-              linetype = "dashed") +
   labs(x = "HbA1c ved baseline (mmol/mol)",
        y = "HbA1c ved follow-up (mmol/mol)",
        colour = NULL) +
