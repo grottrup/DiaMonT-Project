@@ -9,7 +9,7 @@ library(ggplot2)
 #############
 ##Load Data##
 #############
-HbA1c_final <- readRDS("../GeneratedData/HbA1c_final.rds")
+HbA1c_final <- readRDS("./GeneratedData/HbA1c_final.rds")
 
 
 #####################
@@ -31,71 +31,99 @@ table(ancova_data$RandomiseringGruppeTekst)              # 156 kontrol / 163 int
 table(ancova_data$Koen, ancova_data$RandomiseringGruppeTekst)
 
 
-###########
-##Model 1##
-###########
-# ANCOVA: follow-up HbA1c justeret for baseline HbA1c og køn
+##################
+##Model 1 og 2##
+##################
+# Model 1: ANCOVA – follow-up HbA1c justeret for baseline HbA1c og køn
 model1 <- lm(HbA1cFollowUp ~ HbA1cBaseline + RandomiseringGruppeTekst + Koen,
              data = ancova_data)
 
-summary(model1)
-confint(model1)
-
-# F-test for hver variabel (rækken RandomiseringGruppeTekst = test af gruppeeffekten)
-drop1(model1, test = "F")
-
-# Justerede gennemsnit pr. gruppe
-emm1 <- emmeans(model1, ~ RandomiseringGruppeTekst)
-emm1
-
-# Justeret forskel: Intervention - Kontrol (negativ = lavere HbA1c ved intervention)
-summary(contrast(emm1, method = "revpairwise"), infer = TRUE)
-
-
-###########
-##Model 2##
-###########
-# Model 1 + interaktion mellem baseline HbA1c og gruppe.
-# Bruges KUN til at teste, om linjerne er parallelle (forudsætning for ANCOVA).
+# Model 2: Model 1 + interaktion mellem baseline HbA1c og gruppe
 model2 <- lm(HbA1cFollowUp ~ HbA1cBaseline * RandomiseringGruppeTekst + Koen,
              data = ancova_data)
 
-# Partial F-test: p > 0.05 -> linjerne er parallelle -> model 1 rapporteres
-anova(model1, model2)
 
-# KUN hvis F-testen er signifikant (p < 0.05):
-# justeret forskel (Intervention - Kontrol) ved baseline 50, 60 og 70 mmol/mol
-emm2 <- emmeans(model2, ~ RandomiseringGruppeTekst | HbA1cBaseline,
-                at = list(HbA1cBaseline = c(50, 60, 70)))
-summary(contrast(emm2, method = "revpairwise"), infer = TRUE)
+######################################
+##F-test: hvilken model skal bruges?##
+######################################
+# Partial F-test: er linjerne parallelle (model 1) eller ej (model 2)?
+f_test <- anova(model1, model2)
+f_test
+
+p_interaktion <- f_test$`Pr(>F)`[2]
+interaktion   <- p_interaktion < 0.05
+
+if (interaktion) {
+  final_model <- model2
+  model_navn  <- "Model 2 (med interaktion)"
+  cat(sprintf("\nF-test: p = %.3f -> Signifikant interaktion. Effekten afhænger af baseline HbA1c.\nEndelig model: %s\n\n",
+              p_interaktion, model_navn))
+} else {
+  final_model <- model1
+  model_navn  <- "Model 1 (ANCOVA)"
+  cat(sprintf("\nF-test: p = %.3f -> Ingen signifikant interaktion. Linjerne kan antages parallelle.\nEndelig model: %s\n\n",
+              p_interaktion, model_navn))
+}
 
 
-##################
+#######################
+##Endelige resultater##
+#######################
+summary(final_model)
+confint(final_model)
+
+# F-test for hver variabel i den endelige model
+drop1(final_model, test = "F")
+
+# Justerede gennemsnit pr. gruppe og forskel (Intervention - Kontrol).
+# Negativ forskel = lavere HbA1c ved intervention.
+# Ved model 2 er forskellen beregnet ved gennemsnitlig baseline HbA1c.
+emm <- emmeans(final_model, ~ RandomiseringGruppeTekst)
+emm
+summary(contrast(emm, method = "revpairwise"), infer = TRUE)
+
+# Ved model 2: hældningen for baseline HbA1c i hver gruppe
+if (interaktion) {
+  emtrends(final_model, ~ RandomiseringGruppeTekst, var = "HbA1cBaseline")
+}
+
+
+################
 ##Modelkontrol##
-##################
+################
 # Residualerne skal være ca. normalfordelte med konstant varians
 par(mfrow = c(2, 2))
-plot(model1)
+plot(final_model)
 par(mfrow = c(1, 1))
 
-hist(resid(model1), breaks = 20,
-     main = "Histogram af residualer", xlab = "Residual")
+hist(resid(final_model), breaks = 20,
+     main = paste("Histogram af residualer –", model_navn), xlab = "Residual")
 
 
-########
-##Plot##
-########
-# Punkter = patienter. Linjer = model 1 (parallelle linjer pr. gruppe)
-ancova_data$fit1 <- fitted(model1)
+#################
+##Endeligt plot##
+#################
+# Linjerne beregnes ud fra den endelige model:
+# model 1 giver parallelle linjer, model 2 giver linjer med hver sin hældning.
+# Køn holdes fast på referenceniveauet.
+plot_grid <- expand.grid(
+  HbA1cBaseline = seq(min(ancova_data$HbA1cBaseline),
+                      max(ancova_data$HbA1cBaseline), length.out = 100),
+  RandomiseringGruppeTekst = levels(ancova_data$RandomiseringGruppeTekst),
+  Koen = levels(ancova_data$Koen)[1]
+)
+plot_grid$HbA1cFollowUp <- predict(final_model, newdata = plot_grid)
 
-ggplot(ancova_data, aes(HbA1cBaseline, HbA1cFollowUp,
-                        colour = RandomiseringGruppeTekst)) +
+final_plot <- ggplot(ancova_data, aes(HbA1cBaseline, HbA1cFollowUp,
+                                      colour = RandomiseringGruppeTekst)) +
   geom_point(alpha = 0.4) +
-  geom_smooth(aes(y = fit1), method = "lm", se = FALSE, formula = y ~ x) +
-  labs(x = "HbA1c ved baseline (mmol/mol)",
+  geom_line(data = plot_grid, linewidth = 1.1) +
+  labs(title = model_navn,
+       x = "HbA1c ved baseline (mmol/mol)",
        y = "HbA1c ved follow-up (mmol/mol)",
        colour = NULL) +
   theme_minimal() +
   theme(legend.position = "bottom")
 
-ggsave("ancova_plot.pdf", width = 6, height = 5)
+final_plot
+ggsave("GeneratedData/ancova_plot.pdf", final_plot, width = 6, height = 5)
