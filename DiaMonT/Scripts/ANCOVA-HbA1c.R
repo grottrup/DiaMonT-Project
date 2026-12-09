@@ -3,7 +3,11 @@
 ###########
 library(dplyr)
 library(emmeans)
+library(ggsci)
 library(ggplot2)
+library(showtext)
+#font_add_google("EB Garamond", "garamond")   # download once per session
+#showtext_auto()                              # use showtext for all plots
 
 
 #############
@@ -55,7 +59,7 @@ interaktion   <- p_interaktion < 0.05
 
 if (interaktion) {
   final_model <- model2
-  model_navn  <- "Model 2 (med interaktion)"
+  model_navn  <- "Model 2 (HbA1cFollowUp ~ HbA1cBaseline * Group + Sex)"
   cat(sprintf("\nF-test: p = %.3f -> Signifikant interaktion. Effekten afhænger af baseline HbA1c.\nEndelig model: %s\n\n",
               p_interaktion, model_navn))
 } else {
@@ -96,7 +100,7 @@ residualer <- resid(final_model)
 
 par(mfrow = c(1, 2))
 hist(residualer, breaks = 20,
-     main = "Histogram af residualer", xlab = "Residual", ylab = "Antal")
+     main = "Histogram of residuals", xlab = "Residual", ylab = "Count")
 qqnorm(residualer, main = "Normal Q-Q plot")
 qqline(residualer, col = "red")
 par(mfrow = c(1, 1))
@@ -105,7 +109,7 @@ par(mfrow = c(1, 1))
 pdf("GeneratedData/residualer.pdf", width = 8, height = 4)
 par(mfrow = c(1, 2))
 hist(residualer, breaks = 20,
-     main = "Histogram af residualer", xlab = "Residual", ylab = "Antal")
+     main = "Histogram of residuals", xlab = "Residual", ylab = "Count")
 qqnorm(residualer, main = "Normal Q-Q plot")
 qqline(residualer, col = "red")
 par(mfrow = c(1, 1))
@@ -130,11 +134,14 @@ final_plot <- ggplot(ancova_data, aes(HbA1cBaseline, HbA1cFollowUp,
                                       colour = RandomiseringGruppeTekst)) +
   geom_point(alpha = 0.4) +
   geom_line(data = plot_grid, linewidth = 1.1) +
+  scale_colour_jco(breaks = c("Kontrol", "Intervention"),
+                        labels = c("Standard of care (control)", "Telemonitoring (intervention)")) +
+  guides(colour = guide_legend(nrow = 2)) +
   labs(title = model_navn,
-       x = "HbA1c ved baseline (mmol/mol)",
-       y = "HbA1c ved follow-up (mmol/mol)",
+       x = "HbA1c baseline (mmol/mol)",
+       y = "HbA1c follow-up (mmol/mol)",
        colour = NULL) +
-  theme_minimal() +
+  theme_minimal(base_family = "serif") +
   theme(legend.position = "bottom")
 
 final_plot
