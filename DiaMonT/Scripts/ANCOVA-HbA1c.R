@@ -38,37 +38,12 @@ table(ancova_data$Koen, ancova_data$RandomiseringGruppeTekst)
 ##################
 ##Model 1 og 2##
 ##################
-# Model 1: ANCOVA – follow-up HbA1c justeret for baseline HbA1c og køn
-model1 <- lm(HbA1cFollowUp ~ HbA1cBaseline + RandomiseringGruppeTekst + Koen,
-             data = ancova_data)
-
-# Model 2: Model 1 + interaktion mellem baseline HbA1c og gruppe
-model2 <- lm(HbA1cFollowUp ~ HbA1cBaseline * RandomiseringGruppeTekst + Koen,
-             data = ancova_data)
+#ancova_data <- ancova_data |> 
+#  mutate(hba1c_diff = HbA1cFollowUp-HbA1cBaseline)
 
 
-######################################
-##F-test: hvilken model skal bruges?##
-######################################
-# Partial F-test: er linjerne parallelle (model 1) eller ej (model 2)?
-f_test <- anova(model1, model2)
-f_test
-
-p_interaktion <- f_test$`Pr(>F)`[2]
-interaktion   <- p_interaktion < 0.05
-
-if (interaktion) {
-  final_model <- model2
-  model_navn  <- "Model 2 (HbA1cFollowUp ~ HbA1cBaseline * Group + Sex)"
-  cat(sprintf("\nF-test: p = %.3f -> Signifikant interaktion. Effekten afhænger af baseline HbA1c.\nEndelig model: %s\n\n",
-              p_interaktion, model_navn))
-} else {
-  final_model <- model1
-  model_navn  <- "Model 1 (ANCOVA)"
-  cat(sprintf("\nF-test: p = %.3f -> Ingen signifikant interaktion. Linjerne kan antages parallelle.\nEndelig model: %s\n\n",
-              p_interaktion, model_navn))
-}
-
+final_model <- lm(HbA1cFollowUp ~ HbA1cBaseline * RandomiseringGruppeTekst + Koen,
+             data = ancova_data) #model uden at justere for køn... at justere for køn giver ikke den store betydning for resultater
 
 #######################
 ##Endelige resultater##
@@ -76,21 +51,15 @@ if (interaktion) {
 summary(final_model)
 confint(final_model)
 
-# F-test for hver variabel i den endelige model
-drop1(final_model, test = "F")
 
 # Justerede gennemsnit pr. gruppe og forskel (Intervention - Kontrol).
 # Negativ forskel = lavere HbA1c ved intervention.
 # Ved model 2 er forskellen beregnet ved gennemsnitlig baseline HbA1c.
 emm <- emmeans(final_model, ~ RandomiseringGruppeTekst)
 emm
-summary(contrast(emm, method = "revpairwise"), infer = TRUE)
+summary(contrast(emm, method = "revpairwise"), infer = TRUE) #de endelige resultater
 
-# Ved model 2: hældningen for baseline HbA1c i hver gruppe
-if (interaktion) {
-  emtrends(final_model, ~ RandomiseringGruppeTekst, var = "HbA1cBaseline")
-}
-
+emtrends(final_model, ~ RandomiseringGruppeTekst, var = "HbA1cBaseline")
 
 ################
 ##Modelkontrol##
@@ -105,6 +74,8 @@ qqnorm(residualer, main = "Normal Q-Q plot")
 qqline(residualer, col = "red")
 par(mfrow = c(1, 1))
 
+# for at en lineær regressions model giver mening skal residualerne være normal fordelte... men der er undtagelser...
+# hvis residualerne er normal fordelte så kan vi tolke på vores resultater på en meningsfuld måde
 # Gem begge plots i én fil
 pdf("GeneratedData/residualer.pdf", width = 8, height = 4)
 par(mfrow = c(1, 2))
