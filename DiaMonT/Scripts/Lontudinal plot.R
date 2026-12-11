@@ -107,7 +107,9 @@ ggplot(
     limits = c(50, 70),
     breaks = seq(50, 70, by = 5)
   ) +
-  theme_minimal() +
+  theme_minimal(base_family = "serif") +
+  scale_colour_jco(breaks = c("Control", "Intervention"),
+                   labels = c("Control", "Intervention"))+
   theme(
     plot.title = element_text(hjust = 0.5),
     legend.position = "bottom"
