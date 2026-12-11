@@ -83,7 +83,7 @@ par(mfrow = c(1, 1))
 # for at en lineær regressions model giver mening skal residualerne være normal fordelte... men der er undtagelser...
 # hvis residualerne er normal fordelte så kan vi tolke på vores resultater på en meningsfuld måde
 # Gem begge plots i én fil
-pdf("GeneratedData/residualer.pdf", width = 8, height = 4)
+pdf("Figures/residualer.pdf", width = 8, height = 4)
 par(mfrow = c(1, 2))
 hist(residualer, breaks = 20,
      main = "Histogram of residuals", xlab = "Residual", ylab = "Count")
@@ -121,4 +121,4 @@ final_plot <- ggplot(ancova_data, aes(HbA1cBaseline, hba1c_diff,
   theme(legend.position = "bottom")
 
 final_plot
-ggsave("GeneratedData/ancova_plot.pdf", final_plot, width = 6, height = 5)
+ggsave("Figures/ancova_plot.pdf", final_plot, width = 6, height = 5)
