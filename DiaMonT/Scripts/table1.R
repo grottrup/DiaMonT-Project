@@ -262,25 +262,6 @@ table1_data <- table1_data %>%
 View(table1_data)
 names(table1_data)
 
-#ancova_complete <- ancova_data %>%
-  filter(
-    AfslutningMaadeTekst == "Fuldført som planlagt",
-    !is.na(HbA1cBaseline),
-    !is.na(HbA1cFollowUp),
-    !is.na(RandomiseringGruppeTekst),
-    !is.na(Koen)
-  ) %>%
-  mutate(
-    RandomiseringGruppeTekst = factor(RandomiseringGruppeTekst),
-    Koen = factor(Koen)
-  ) %>%
-  droplevels()
-
-#Gemmer data
-getwd()
-saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data igen med denne linje efter datacleaning også, og så overwriter den
-table1_data <- readRDS("GeneratedData/table1_data.rds")
-
 #Kigger bare lige på de kolonner der er NA, ved ikke om eller hvordan vi skal bruge det
 sum(is.na(table1_data)) #Samlet antal NA
 #[1] 20
@@ -297,6 +278,35 @@ which(is.na(table1_data$`Alcohol usage (bev/week)`))
 which(is.na(table1_data$`Excercise (hr/week)`))
 which(is.na(table1_data$Hypoglycaemia))
 #[1] 252 (alle ovenstående)
+
+#Fjerner de deltagere, som er afsluttet før tid
+
+table1_data <- table1_data %>%
+  filter(
+    FollowUpText == "Fuldført som planlagt",
+    !is.na(HbA1cBaseline),
+    !is.na(HbA1cFollowUp),
+    !is.na(GroupText),
+    !is.na(Sex)
+  ) %>%
+  mutate(
+    GroupText = relevel(factor(GroupText),
+                        ref = "Kontrol"),
+    Sex = factor(Sex),
+    HbA1c_diff = HbA1cFollowUp - HbA1cBaseline
+  )
+
+View(table1_data)
+#Der bør nu være 319 deltagere
+nrow(table1_data)
+names(table1_data)
+
+#Gemmer data
+getwd()
+saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data igen med denne linje efter datacleaning også, og så overwriter den
+table1_data <- readRDS("GeneratedData/table1_data.rds")
+
+
 
 ###############
 ###Table One###
@@ -328,7 +338,8 @@ vars <- c(
   "Cardiovascular disease ",
   "Hyperlipidemia",
   "HbA1cBaseline",
-  "HbA1cFollowUp"
+  "HbA1cFollowUp",
+  "HbA1c_diff"
 )
 
 #Definerer faktoriserede variabler
@@ -356,7 +367,8 @@ factorVars <- c(
   strata = "GroupText",
   factorVars = factorVars,
   data = table1_data,
-  addOverall = TRUE
+  addOverall = TRUE,
+  test = FALSE
 ))
 
 #Printer en html tabel
