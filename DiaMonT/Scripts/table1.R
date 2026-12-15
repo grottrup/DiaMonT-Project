@@ -111,27 +111,27 @@ spg_wide_f_a_chr <- spg_wide_f_a %>%
       factor(
         `Har du haft svære hypoglykæmier de seneste 12 måneder?`,
         levels = c(1, 2),
-        labels = c("Ja", "Nej")
+        labels = c("Yes", "No")
       ),
     `Komorbiditeter (choice=Hypertension)` = factor(
       `Komorbiditeter (choice=Hypertension)`,
       levels = c(0, 1),
-      labels = c("Nej", "Ja")
+      labels = c("No", "Yes")
     ),
     `Komorbiditeter (choice=Kardiovaskulær sygdom)` = factor(
       `Komorbiditeter (choice=Kardiovaskulær sygdom)`,
       levels = c(0, 1),
-      labels = c("Nej", "Ja")
+      labels = c("No", "Yes")
     ),
     `Komorbiditeter (choice=Overvægt)` = factor(
       `Komorbiditeter (choice=Overvægt)`,
       levels = c(0, 1),
-      labels = c("Nej", "Ja")
+      labels = c("No", "Yes")
     ),
     `Komorbiditeter (choice=Hyperlipidæmi)` = factor(
       `Komorbiditeter (choice=Hyperlipidæmi)`,
       levels = c(0, 1),
-      labels = c("Nej", "Ja")
+      labels = c("No", "Yes")
     ),
     Rygning = factor(
       Rygning,
@@ -151,62 +151,63 @@ spg_wide_f_a_chr <- spg_wide_f_a %>%
     `Har du oplevet at have lavt blodsukker (hypoglykæmi)?` = factor(
       `Har du oplevet at have lavt blodsukker (hypoglykæmi)?`,
       levels = c(1, 2),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Basal insulin)` = factor(
     `Antidiabetisk medicin (choice=Basal insulin)`,
     levels = c(1, 0),
-    labels = c("Ja", "Nej")
+    labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Bolus insulin)` = factor(
       `Antidiabetisk medicin (choice=Bolus insulin)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Mix insulin)` = factor(
       `Antidiabetisk medicin (choice=Mix insulin)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Metformin)` = factor(
       `Antidiabetisk medicin (choice=Metformin)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Sulfonylurea)` = factor(
       `Antidiabetisk medicin (choice=Sulfonylurea)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=DPP-4)` = factor(
       `Antidiabetisk medicin (choice=DPP-4)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=GLP-1)` = factor(
       `Antidiabetisk medicin (choice=GLP-1)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=SGLT2)` = factor(
       `Antidiabetisk medicin (choice=SGLT2)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Antidiabetisk medicin (choice=Anden medicin)` = factor(
       `Antidiabetisk medicin (choice=Anden medicin)`,
       levels = c(1, 0),
-      labels = c("Ja", "Nej")
+      labels = c("Yes", "No")
     ),
     `Hvilken type basal insulin?` = factor(
       `Hvilken type basal insulin?`,
       levels = c(1, 2, 3, 4, 5, 6),
-      labels = c("Human insulin", "Insulin detemir", "Insulin glargine U100", " Insulin glargine U300", "Insulin degludec", "Anden type")
+      labels = c("Human insulin", "Insulin detemir", "Insulin glargine U100", " Insulin glargine U300", "Insulin degludec", "Other type")
+      ),
     )
-  )
 
-View(spg_wide_f_a_chr)
 
+#View(spg_wide_f_a_chr)
+names(spg_wide_f_a_chr)
 #Merger spg skemaeer og stamdata til table1 data
 table1_data <- stamdata_f_a %>%
   left_join(
@@ -217,8 +218,17 @@ table1_data <- stamdata_f_a %>%
     spg_wide_f_a_chr,
     by = "id_Patient"
   )
-View(table1_data)
+#View(table1_data)
 names(table1_data)
+
+table1_data <- table1_data %>%
+  mutate( By = factor(
+    By,
+    levels =c("Aalborg", "Falster"),
+    labels = c("Steno AAUH", "Steno NFH")
+  )
+)
+
 
 ###################
 ###Data cleaning###
@@ -259,7 +269,7 @@ table1_data <- table1_data %>%
     `Basal insulin type`= `Hvilken type basal insulin?`
   )
 
-View(table1_data)
+#View(table1_data)
 names(table1_data)
 
 #Kigger bare lige på de kolonner der er NA, ved ikke om eller hvordan vi skal bruge det
@@ -296,7 +306,7 @@ table1_data <- table1_data %>%
     HbA1c_diff = HbA1cFollowUp - HbA1cBaseline
   )
 
-View(table1_data)
+#View(table1_data)
 #Der bør nu være 319 deltagere
 nrow(table1_data)
 names(table1_data)
@@ -306,7 +316,7 @@ getwd()
 saveRDS(table1_data, file = "GeneratedData/table1_data.rds") #Har bare gemt data igen med denne linje efter datacleaning også, og så overwriter den
 table1_data <- readRDS("GeneratedData/table1_data.rds")
 
-
+View(table1_data)
 
 ###############
 ###Table One###
@@ -326,20 +336,20 @@ vars <- c(
   "Basal insulin",
   "Basal insulin type",
   "Bolus insulin",
-  "Mix insulin",
+  #"Mix insulin",
   "Metformin",
   "Sulfonylurea",
   "DPP-4",
   "GLP-1",
   "SGLT2",
-  "Other medication",
+  #"Other medication",
   "Hypertension",
   "Obesity",
   "Cardiovascular disease ",
   "Hyperlipidemia",
-  "HbA1cBaseline",
-  "HbA1cFollowUp",
-  "HbA1c_diff"
+  "HbA1cBaseline"
+  #"HbA1cFollowUp",
+  #"HbA1c_diff"
 )
 
 #Definerer faktoriserede variabler
@@ -349,13 +359,13 @@ factorVars <- c(
   "Basal insulin",
   "Basal insulin type",
   "Bolus insulin",
-  "Mix insulin",
+  #"Mix insulin",
   "Metformin",
   "Sulfonylurea",
   "DPP-4",
   "GLP-1",
   "SGLT2",
-  "Other medication",
+  #"Other medication",
   "Hypertension",
   "Obesity",
   "Cardiovascular disease ",
@@ -374,7 +384,8 @@ factorVars <- c(
 #Printer en html tabel
 tab1 <- print(
   table1_final,
-  showAllLevels = TRUE,
+  cramVars = c("City", "Sex"),
+  #showAllLevels = TRUE,
   printToggle = TRUE
 )
 
