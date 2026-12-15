@@ -22,10 +22,10 @@ HbA1c_final <- readRDS("./GeneratedData/HbA1c_final.rds")
 # Inkluder kun patienter, der har fuldført som planlagt og har komplette data
 ancova_data <- HbA1c_final |>
   select(id_Patient, RandomiseringGruppeTekst, AfslutningMaadeTekst,
-         Koen, HbA1cBaseline, HbA1cFollowUp) %>%
+         Koen, HbA1cBaseline, HbA1cFollowUp) |>
   filter(AfslutningMaadeTekst == "Fuldført som planlagt",
          !is.na(HbA1cBaseline), !is.na(HbA1cFollowUp),
-         !is.na(RandomiseringGruppeTekst), !is.na(Koen)) %>%
+         !is.na(RandomiseringGruppeTekst), !is.na(Koen)) |>
   mutate(RandomiseringGruppeTekst = relevel(factor(RandomiseringGruppeTekst),
                                             ref = "Kontrol"),
          Koen = factor(Koen),
@@ -62,13 +62,13 @@ confint(final_model)
 #######################################################
 ## Trin 3: Hvad estimerede modellen? (koefficienter) ##
 #######################################################
-coef_tab <- cbind(Estimate = coef(model), confint(model))
+coef_tab <- cbind(Estimate = coef(final_model), confint(final_model))
 round(coef_tab, 3)
  
 # Rookie mistake #1: Interceptet og koefficienten for Intervention gælder ved
 # Baseline = 0 mmol/mol (pga. interaktionen). Ingen patienter har det, så
 # koefficienten for Intervention er IKKE behandlingseffekten i vores data.
-range(data$Baseline)
+range(ancova_data$HbA1cBaseline)
  
 # Til forskel fra logistisk regression (session 15) er modellen lineær:
 # koefficienterne er allerede i mmol/mol, og der er ingen odds at omregne
@@ -90,6 +90,7 @@ emtrends(final_model, ~ RandomiseringGruppeTekst, var = "HbA1cBaseline")
 ################
 # Residualerne skal være ca. normalfordelte med konstant varians
 residualer <- resid(final_model)
+absresidualer <- abs(residualer)
 
 par(mfrow = c(1, 2))
 hist(residualer, breaks = 20,
@@ -189,3 +190,102 @@ plot_lin_var <- function() {
 
 homoplot = plot_lin_var()
 
+
+##########################################################
+
+plot_abs <- function(k = 2, labels = c("Control", "Intervention")) {
+  lv  <- levels(gruppe)
+  col <- farver[lv]                                   # colours in factor order
+
+  op <- par(mar = c(4.5, 4.8, 3.5, 1), las = 1, mgp = c(3, 0.7, 0),
+            tcl = -0.3, cex.axis = 0.9, bty = "l")
+  on.exit(par(op))
+
+  ylim <- range(absresidualer, c(-1, 1) * (k + 0.5) * s_res)
+  plot(praed, absresidualer, type = "n", ylim = ylim,
+       xlab = "Predicted HbA1c change (mmol/mol)",
+       ylab = "Residual, observed - predicted (mmol/mol)")
+
+  # Constant-variance band (model assumption) and reference lines
+  usr <- par("usr")
+  rect(usr[1], -k * s_res, usr[2], k * s_res, col = grey(0.94), border = NA)
+  abline(h = c(-k, k) * s_res, lty = 3, col = "grey50")
+  abline(h = 0, lty = 2, col = "grey30")
+
+  # Points, then one LOWESS trend per group (linearity check)
+  points(praed, absresidualer, pch = 16, cex = 0.8,
+         col = adjustcolor(farver[as.character(gruppe)], alpha.f = 0.5))
+  box()
+
+  title(main = "Residuals vs. predicted change", adj = 0, line = 2, cex.main = 1.1)
+  mtext(sprintf("Shaded band: \u00B1%d SD of residuals (%.1f mmol/mol)", k, k * s_res),
+        side = 3, line = 0.8, adj = 0, cex = 0.8, col = "grey30")
+
+  legend("bottomright", bty = "n", cex = 0.8, ncol = 2, inset = 0.01,
+         legend = c(paste(labels, "(LOWESS)"), "Zero",
+                    sprintf("\u00B1%d SD (constant variance)", k)),
+         col    = c(col, "grey30", "grey50"),
+         pch    = c(16, 16, NA, NA),
+         lty    = c(1, 1, 2, 3),
+         lwd    = c(2.5, 2.5, 1, 1))
+}
+
+plot_abs()        # ±2 SD
+
+
+
+
+
+
+
+
+
+absmodel = lm(absresidualer~praed)
+
+a_pred = fitted(absmodel)
+
+plot(a_pred~praed)
+
+
+###########################################################################
+plot_abs_gg <- function(k = 2, labels = c("Control", "Intervention")) {
+  df <- data.frame(praed = praed, absres = absresidualer,
+                   a_pred = a_pred, gruppe = gruppe)
+
+  ggplot(df, aes(praed, absres)) +
+    # Konstant-varians-bånd (modellens antagelse)
+    annotate("rect", xmin = -Inf, xmax = Inf, ymin = -k * s_res, ymax = k * s_res,
+             fill = grey(0.94)) +
+    # Referencelinjer
+    geom_hline(aes(yintercept = 0, linetype = "Zero"), colour = "grey30") +
+    geom_hline(data = data.frame(y = c(-k, k) * s_res),
+               aes(yintercept = y, linetype = "SD"), colour = "grey50") +
+    # Punkter pr. gruppe
+    geom_point(aes(colour = gruppe), alpha = 0.5, size = 1.8) +
+    # Linjen fra absmodel <- lm(absresidualer ~ praed)
+    geom_smooth(aes(colour = gruppe), method = "lm", formula = y ~ x,
+                se = FALSE, linewidth = 1.2) +
+    scale_colour_manual(values = farver, breaks = names(farver),
+                        labels = labels, name = NULL) +
+    scale_linetype_manual(name = NULL,
+      values = c(Fit = "solid", Zero = "dashed", SD = "dotted"),
+      breaks = c("Fit", "Zero", "SD"),
+      labels = c("Linear fit of |residual| on predicted", "Zero",
+                 sprintf("\u00B1%d SD (constant variance)", k))) +
+    labs(x = "Predicted HbA1c change (mmol/mol)",
+         y = "Residual, observed - predicted (mmol/mol)",
+         title = "Residuals vs. predicted change",
+         subtitle = sprintf("Shaded band: \u00B1%d SD of residuals (%.1f mmol/mol)",
+                            k, k * s_res)) +
+    theme_classic(base_size = 11) +
+    theme(plot.title    = element_text(face = "bold"),
+          plot.subtitle = element_text(colour = "grey30", size = 9),
+          legend.position = "bottom", legend.box = "vertical")
+}
+
+absmodel <- lm(absresidualer ~ praed)
+a_pred   <- fitted(absmodel)
+
+abs_plot <- plot_abs_gg()        # ±2 SD
+abs_plot
+ggsave("Figures/abs_residualer.pdf", abs_plot, width = 7, height = 5.5)
