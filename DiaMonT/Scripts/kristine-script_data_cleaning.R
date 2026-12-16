@@ -3,49 +3,50 @@
 ################
 library(haven)
 library(dplyr)
+library(tidyr)
 
 #############
 ##Load Data##
 #############
 #Langtidsblodsukker
-cgm <- read_sas("Z:/diamont_completed/adapt_ano_cgm.sas7bdat")
+cgm <- read_sas("./RawDataSecret/adapt_ano_cgm.sas7bdat")
 #View(cgm)
 
-cgm_f <- read_sas("Z:/diamont_completed/adapt_ano_cgm_f.sas7bdat")
+cgm_f <- read_sas("./RawDataSecret/adapt_ano_cgm_f.sas7bdat")
 #View(cgm_f)
 
 
 #Blodprøver for Aalborg
-labka_a <- read_sas("Z:/diamont_completed/adapt_ano_labka_a.sas7bdat")
+labka_a <- read_sas("./RawDataSecret/adapt_ano_labka_a.sas7bdat")
 #View(labka_a)
 
 
 #Spørgeskema fra Falster (Efter langtidsblodsukker)
-spg_afs_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs_f.sas7bdat")
-#View(spg_afs_f)
+spg_afs_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs_f.sas7bdat")
+View(spg_afs_f)
 
 #Spørgeskema fra Falster (Før langtidsblodsukker)
-spg_ink_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink_f.sas7bdat")
+spg_ink_f <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink_f.sas7bdat")
 #View(spg_ink_f)
 
 
 #Sprøgeskema fra Aalborg
-spg_afs <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_afs.sas7bdat")
+spg_afs <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_afs.sas7bdat")
 #View(spg_afs)
 
-spg_ink <- read_sas("Z:/diamont_completed/adapt_ano_redcap_spg_ink.sas7bdat")
+spg_ink <- read_sas("./RawDataSecret/adapt_ano_redcap_spg_ink.sas7bdat")
 #View(spg_ink)
 
 
 #Stamdata Aalborg: Alder, gruppe, køn mm
-stamdata <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata.sas7bdat")
+stamdata <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata.sas7bdat")
 #View(stamdata)
 
 #stamdata2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata2.sas7bdat")
 #View(stamdata2)
 
 #Stamdata Falster: Alder, gruppe, køn mm
-stamdata_f <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f.sas7bdat")
+stamdata_f <- read_sas("./RawDataSecret/adapt_ano_redcap_stamdata_f.sas7bdat")
 #View(stamdata_f)
 
 #stamdata_f2 <- read_sas("Z:/diamont_completed/adapt_ano_redcap_stamdata_f2.sas7bdat")
@@ -140,7 +141,7 @@ Hb1ac_Vaerdier_samlet <- bind_rows(
 
 #Laver en fælles enhed for (mmol/mol) for alle værdier:
 Hb1ac_Vaerdier_samlet <- Hb1ac_Vaerdier_samlet %>%
-  mutate(ResultatEnhed_faelles = "mmol/L")
+  mutate(ResultatEnhed_faelles = "mmol/mol")
 #View(Hb1ac_Vaerdier_samlet)
 
 
@@ -228,13 +229,19 @@ HbA1c_final <- Hb1ac_Vaerdier_samlet %>%
     HbA1cBaseline = `Før`
   )
 
+#Opretter hba1c_diff ved at subtrahere baseline fra follow-up
+HbA1c_final <- HbA1c_final |>
+  mutate(
+         HbA1c_diff = HbA1cFollowUp - HbA1cBaseline)
+
+View(HbA1c_final)
 
 #Gemmer datasættet
 getwd()
 saveRDS(HbA1c_final, file = "GeneratedData/HbA1c_final.rds")
 
 #Laver en fil der kan overføres til excel for at lette overblik
-install.packages("writexl")
+#install.packages("writexl")
 library(writexl)
 
 HbA1c_final <- readRDS("GeneratedData/HbA1c_final.rds")
