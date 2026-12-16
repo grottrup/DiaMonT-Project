@@ -251,7 +251,7 @@ plot(a_pred~praed)
 
 
 ###########################################################################
-plot_abs_gg <- function(k = 2, labels = c("Control", "Intervention")) {
+plot_abs_gg <- function(k = 2, labels = c("Standard of care (control)", "Telemonitoring (intervention)")) {
   df <- data.frame(praed = praed, absres = absresidualer,
                    a_pred = a_pred, gruppe = gruppe)
 
@@ -274,13 +274,10 @@ plot_abs_gg <- function(k = 2, labels = c("Control", "Intervention")) {
       values = c(Fit = "solid", Zero = "dashed", SD = "dotted"),
       breaks = c("Fit", "Zero", "SD"),
       labels = c("Linear fit of |residual| on predicted", "Zero",
-                 sprintf("\u00B1%d SD (constant variance)", k))) +
-    labs(x = "Predicted HbA1c change (mmol/mol)",
-         y = "Residual, observed - predicted (mmol/mol)",
-         title = "Residuals vs. predicted change",
-         subtitle = sprintf("Shaded band: \u00B1%d SD of residuals (%.1f mmol/mol)",
-                            k, k * s_res)) +
-    theme_classic(base_size = 11) +
+                 sprintf("2 SD (constant variance)", k))) +
+    labs(x = "Predicted HbA1c difference (mmol/mol)",
+         y = "Absulute residuals (mmol/mol)") +
+    theme_classic(base_family = "serif", base_size = 11) +
     theme(plot.title    = element_text(face = "bold"),
           plot.subtitle = element_text(colour = "grey30", size = 9),
           legend.position = "bottom", legend.box = "vertical")
